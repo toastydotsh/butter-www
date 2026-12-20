@@ -17,7 +17,8 @@
     "@astrojs/rss": "^4.0.20",
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",
-    "astro": "^7.5.2"
+    "astro": "^7.5.2",
+    "ghostty-web": "^0.4.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

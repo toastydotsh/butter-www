@@ -1,0 +1,101 @@
+---
+// A terminal, run by Ghostty's VT parser compiled to WebAssembly, on a
+// pretend machine with butter installed. Until it loads, and without
+// JavaScript, the real session below stands in.
+
+interface Props {
+  session: string;
+}
+
+const { session } = Astro.props;
+---
+
+<div class="playground" data-playground>
+  <pre class="fallback" data-fallback>{
+    session.split("\n").map((line) =>
+      line.startsWith("$ ") ? <span class="prompt">{line}</span> : <span>{line}</span>,
+    )
+  }</pre>
+  <div class="screen" data-screen hidden></div>
+</div>
+
+<script>
+  async function start(playground: HTMLElement) {
+    const screen = playground.querySelector<HTMLElement>("[data-screen]")!;
+    const fallback = playground.querySelector<HTMLElement>("[data-fallback]")!;
+    const [{ init, Terminal, FitAddon }, { Shell }] = await Promise.all([
+      import("ghostty-web"),
+      import("../lib/playground/shell"),
+    ]);
+    await init();
+
+    const terminal = new Terminal({
+      fontSize: 14,
+      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+      cursorBlink: true,
+      scrollback: 2000,
+      theme: {
+        background: "#241a14",
+        foreground: "#f8f0e6",
+        cursor: "#f4cf4f",
+        cursorAccent: "#241a14",
+        selectionBackground: "#5e4f44",
+        yellow: "#f4cf4f",
+        brightYellow: "#fbe9a6",
+        red: "#ff8a7a",
+      },
+    });
+    const fit = new FitAddon();
+    terminal.loadAddon(fit);
+    fallback.hidden = true;
+    screen.hidden = false;
+    terminal.open(screen);
+    fit.fit();
+    new ResizeObserver(() => fit.fit()).observe(screen);
+
+    const shell = new Shell((text) => terminal.write(text));
+    terminal.onData((data) => shell.input(data));
+    shell.start();
+  }
+
+  for (const playground of document.querySelectorAll<HTMLElement>("[data-playground]")) {
+    // Loaded only once it's about to be seen, since the parser is a few
+    // hundred kilobytes.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          start(playground).catch((error) => console.error("The playground didn't start:", error));
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(playground);
+  }
+</script>
+
+<style>
+  .playground {
+    border: 2px solid var(--ink);
+    background: var(--code-bg);
+  }
+
+  .fallback {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-6);
+  }
+
+  .fallback[hidden] {
+    display: none;
+  }
+
+  .prompt {
+    color: var(--butter);
+  }
+
+  .screen {
+    height: 26rem;
+    padding: var(--space-3) var(--space-4);
+  }
+</style>

@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
 import InstallCommand from "../components/InstallCommand.astro";
+import Playground from "../components/Playground.astro";
 import ReleaseMonitor from "../components/ReleaseMonitor.astro";
 import { REPO_URL, formatDate, getLatest } from "../lib/releases";
 
@@ -72,11 +73,7 @@ const features = [
 
   <section class="session wrap" aria-labelledby="session-title">
     <h2 id="session-title" class="step-label">Step 2. Get baking</h2>
-    <pre>{
-      session.split("\n").map((line) =>
-        line.startsWith("$ ") ? <span class="prompt">{line}</span> : <span>{line}</span>,
-      )
-    }</pre>
+    <Playground session={session} />
   </section>
 
   <section class="features wrap" aria-labelledby="features-title">
@@ -186,16 +183,6 @@ const features = [
     gap: var(--space-3);
   }
 
-  .session pre {
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-6);
-    border: 2px solid var(--ink);
-  }
-
-  .prompt {
-    color: var(--butter);
-  }
 
   .features {
     padding-top: var(--space-16);
