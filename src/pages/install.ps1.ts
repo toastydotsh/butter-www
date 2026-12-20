@@ -1,5 +1,7 @@
-import { installer } from "../lib/installers";
+import { installerResponse } from "../lib/installers";
 
-export async function GET() {
-  return new Response(await installer("install.ps1"));
+export const prerender = false;
+
+export function GET() {
+  return installerResponse("install.ps1");
 }

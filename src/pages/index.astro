@@ -5,6 +5,9 @@ import InstallCommand from "../components/InstallCommand.astro";
 import ReleaseMonitor from "../components/ReleaseMonitor.astro";
 import { REPO_URL, formatDate, getLatest } from "../lib/releases";
 
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "public, max-age=60");
 const latest = await getLatest();
 const posts = (await getCollection("blog"))
   .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())

@@ -1,16 +1,16 @@
-import { REPO, getLatest } from "./releases";
+import { getAssetText, getLatest } from "./releases";
 
-/**
- * An install script, as the latest release published it. Before the first
- * release, the copy on butter's main branch.
- */
-export async function installer(name: "install.sh" | "install.ps1"): Promise<string> {
+/** An install script, as the latest release published it. */
+export async function installerResponse(name: "install.sh" | "install.ps1"): Promise<Response> {
   const latest = await getLatest();
-  const published = latest?.assets.find((asset) => asset.name === name)?.url;
-  const url = published ?? `https://raw.githubusercontent.com/${REPO}/main/packaging/install/${name}`;
-  const response = await fetch(url, { headers: { "User-Agent": "butter-www" } });
-  if (!response.ok) {
-    throw new Error(`GitHub answered ${response.status} for ${url}`);
+  const script = latest && (await getAssetText(latest, name));
+  if (!script) {
+    return new Response(`There's no ${name} in a butter release yet.\n`, { status: 404 });
   }
-  return response.text();
+  return new Response(script, {
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "public, max-age=300",
+    },
+  });
 }

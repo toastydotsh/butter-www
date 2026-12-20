@@ -8,50 +8,42 @@ interface Props {
 const { release } = Astro.props;
 ---
 
-<aside class="monitor" data-monitor data-release={release ? JSON.stringify(release) : ""}>
+<aside class="monitor" data-monitor>
   <p class="eyebrow">Latest release</p>
   {
     release ? (
       <>
-        <p class="version" data-version>
-          {release.version}
-        </p>
-        <p class="muted" data-date>
-          {formatDate(release.date)}
-        </p>
+        <p class="version">{release.version}</p>
+        <p class="muted">{formatDate(release.date)}</p>
       </>
     ) : (
       <p class="version">Not yet</p>
     )
   }
-  <a class="button" href="/download" data-download>Download</a>
+  <a
+    class="button"
+    href="/download"
+    data-download
+    data-assets={JSON.stringify(Object.fromEntries((release?.assets ?? []).map((asset) => [asset.name, asset.url])))}
+  >
+    Download
+  </a>
   <p class="links">
     <a href="/download">All platforms</a>
-    <a href={release?.url ?? `${REPO_URL}/releases`} data-notes>Release notes</a>
+    <a href={release?.url ?? `${REPO_URL}/releases`}>Release notes</a>
   </p>
 </aside>
 
 <script>
-  import { assetUrl, detect, fetchLatest, findPlatform } from "../lib/client";
+  import { detect, findPlatform } from "../lib/client";
   import { OS_NAMES } from "../lib/platforms";
-  import { formatDate, type Release } from "../lib/releases";
 
-  for (const monitor of document.querySelectorAll<HTMLElement>("[data-monitor]")) {
-    const built: Release | undefined = monitor.dataset.release ? JSON.parse(monitor.dataset.release) : undefined;
-    Promise.all([detect(), fetchLatest()]).then(([detected, fetched]) => {
-      const release = fetched ?? built;
-      if (!release) {
-        return;
-      }
-      if (release.tag !== built?.tag) {
-        monitor.querySelector("[data-version]")!.textContent = release.version;
-        monitor.querySelector("[data-date]")!.textContent = formatDate(release.date);
-        monitor.querySelector<HTMLAnchorElement>("[data-notes]")!.href = release.url;
-      }
-      const platform = detected.os && findPlatform(detected.os, detected.arch);
-      const url = platform && assetUrl(release, platform);
+  for (const button of document.querySelectorAll<HTMLAnchorElement>("[data-download]")) {
+    const assets: Record<string, string> = JSON.parse(button.dataset.assets ?? "{}");
+    detect().then(({ os, arch }) => {
+      const platform = os && findPlatform(os, arch);
+      const url = platform && assets[platform.asset];
       if (platform && url) {
-        const button = monitor.querySelector<HTMLAnchorElement>("[data-download]")!;
         button.href = url;
         button.textContent = `Download for ${OS_NAMES[platform.os]}`;
       }

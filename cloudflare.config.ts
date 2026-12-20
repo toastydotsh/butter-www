@@ -1,6 +1,6 @@
 import { defineConfig } from "cf/config";
 
-// An assets-only Worker: `cf deploy ./dist` uploads Astro's static build.
+// The Astro adapter sets the Worker's entrypoint and static assets.
 export default defineConfig({
   accountId: "3384f0c121186684d1ff5ba91cb5b23a",
   worker: {

@@ -1,9 +1,15 @@
-// butter's releases, read from GitHub when the site is built. Pages also
-// ask GitHub again in the browser, so a release published after the build
-// shows without waiting for the next deploy.
+// butter's releases, read from GitHub by the Worker when a page is asked
+// for. Answers are cached at the edge for a few minutes, so a new release
+// shows within that time and GitHub sees few requests.
 
 export const REPO = "toastydotsh/butter";
 export const REPO_URL = `https://github.com/${REPO}`;
+
+/** How long an answer from GitHub is used before asking again. */
+const FRESH_SECONDS = 300;
+
+/** How long an answer is kept to fall back on when GitHub fails. */
+const STALE_SECONDS = 86_400;
 
 export interface Asset {
   name: string;
@@ -31,7 +37,7 @@ interface GitHubRelease {
   assets: { name: string; size: number; browser_download_url: string }[];
 }
 
-export function fromGitHub(release: GitHubRelease): Release {
+function fromGitHub(release: GitHubRelease): Release {
   return {
     tag: release.tag_name,
     version: release.tag_name.replace(/^v/, ""),
@@ -47,31 +53,40 @@ export function fromGitHub(release: GitHubRelease): Release {
   };
 }
 
-let cached: Promise<Release[]> | undefined;
-
-/** Every published release, newest first. */
-export function getReleases(): Promise<Release[]> {
-  cached ??= fetchReleases();
-  return cached;
-}
-
-async function fetchReleases(): Promise<Release[]> {
-  const headers: Record<string, string> = {
-    Accept: "application/vnd.github+json",
-    "User-Agent": "butter-www",
-  };
-  // CI passes a token so builds don't share the anonymous rate limit.
-  const token = process.env.GITHUB_TOKEN;
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+/**
+ * The body at `url`, from the edge cache while it's fresh. When GitHub
+ * fails, as when it rate-limits, the last answer it gave is used instead.
+ */
+async function cachedText(url: string): Promise<string> {
+  const cache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+  const fresh = new Request(url);
+  const stale = new Request(`${url}#stale`);
+  const hit = await cache?.match(fresh);
+  if (hit) {
+    return hit.text();
   }
-  const response = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=30`, {
-    headers,
+
+  const response = await fetch(url, {
+    headers: { Accept: "application/vnd.github+json", "User-Agent": "butter-www" },
   });
   if (!response.ok) {
-    throw new Error(`GitHub answered ${response.status} for ${REPO}'s releases`);
+    const fallback = await cache?.match(stale);
+    if (fallback) {
+      return fallback.text();
+    }
+    throw new Error(`GitHub answered ${response.status} for ${url}`);
   }
-  const releases = (await response.json()) as GitHubRelease[];
+  const text = await response.text();
+  const keep = (seconds: number) =>
+    new Response(text, { headers: { "Cache-Control": `public, max-age=${seconds}` } });
+  await Promise.all([cache?.put(fresh, keep(FRESH_SECONDS)), cache?.put(stale, keep(STALE_SECONDS))]);
+  return text;
+}
+
+/** Every published release, newest first. */
+export async function getReleases(): Promise<Release[]> {
+  const text = await cachedText(`https://api.github.com/repos/${REPO}/releases?per_page=30`);
+  const releases = JSON.parse(text) as GitHubRelease[];
   return releases.filter((release) => !release.draft).map(fromGitHub);
 }
 
@@ -79,6 +94,25 @@ async function fetchReleases(): Promise<Release[]> {
 export async function getLatest(): Promise<Release | undefined> {
   const releases = await getReleases();
   return releases.find((release) => !release.prerelease) ?? releases[0];
+}
+
+/** The text of one of a release's files, such as an install script. */
+export async function getAssetText(release: Release, name: string): Promise<string | undefined> {
+  const asset = release.assets.find((asset) => asset.name === name);
+  return asset && cachedText(asset.url);
+}
+
+/** The SHA-256 of each of a release's files, from its SHA256SUMS. */
+export async function getChecksums(release: Release | undefined): Promise<Map<string, string>> {
+  const sums = new Map<string, string>();
+  const text = release && (await getAssetText(release, "SHA256SUMS"));
+  for (const line of (text ?? "").split("\n")) {
+    const [hash, name] = line.trim().split(/\s+\*?/);
+    if (hash && name) {
+      sums.set(name, hash);
+    }
+  }
+  return sums;
 }
 
 export function formatDate(iso: string): string {
@@ -94,5 +128,8 @@ export function formatDate(iso: string): string {
 }
 
 export function formatSize(bytes: number): string {
+  if (bytes < 100 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

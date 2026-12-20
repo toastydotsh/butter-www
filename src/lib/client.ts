@@ -1,9 +1,7 @@
-// What pages do in the browser: work out the visitor's platform, and ask
-// GitHub for the newest release in case it came out after the site was
-// built.
+// What pages do in the browser: work out the visitor's platform, and copy
+// commands.
 
 import { PLATFORMS, type Arch, type Os, type Platform } from "./platforms";
-import { REPO, fromGitHub, type Release } from "./releases";
 
 interface UserAgentData {
   platform: string;
@@ -65,24 +63,6 @@ export function findPlatform(os: Os, arch: Arch): Platform | undefined {
     PLATFORMS.find((platform) => platform.os === os && platform.arch === arch) ??
     PLATFORMS.find((platform) => platform.os === os)
   );
-}
-
-export async function fetchLatest(): Promise<Release | undefined> {
-  try {
-    const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!response.ok) {
-      return undefined;
-    }
-    return fromGitHub(await response.json());
-  } catch {
-    return undefined;
-  }
-}
-
-export function assetUrl(release: Release, platform: Platform): string | undefined {
-  return release.assets.find((asset) => asset.name === platform.asset)?.url;
 }
 
 /** Copies the text of each `[data-copy]` button's target when clicked. */

@@ -1,6 +1,5 @@
 ---
 import Base from "../layouts/Base.astro";
-import { getChecksums } from "../lib/checksums";
 import {
   ARCH_NAMES,
   INSTALL_PS1,
@@ -12,7 +11,9 @@ import {
   type Arch,
   type Os,
 } from "../lib/platforms";
-import { REPO_URL, formatDate, formatSize, getLatest, getReleases } from "../lib/releases";
+import { REPO_URL, formatDate, formatSize, getChecksums, getLatest, getReleases } from "../lib/releases";
+
+export const prerender = false;
 
 const releases = await getReleases();
 const latest = await getLatest();
@@ -25,6 +26,7 @@ const builds = PLATFORMS.map((platform) => {
   const asset = latest?.assets.find((asset) => asset.name === platform.asset);
   return { platform, asset, checksum: checksums.get(platform.asset) };
 });
+Astro.response.headers.set("Cache-Control", "public, max-age=60");
 const otherFiles = (latest?.assets ?? []).filter(
   (asset) => !PLATFORMS.some((platform) => platform.asset === asset.name),
 );
@@ -35,11 +37,8 @@ const otherFiles = (latest?.assets ?? []).filter(
     <h1>Download butter</h1>
     {
       latest ? (
-        <p class="release muted" data-release-line>
-          <span data-version>{latest.version}</span>, released <span data-date>{formatDate(latest.date)}</span>.{" "}
-          <a href={latest.url} data-notes>
-            Release notes
-          </a>
+        <p class="release muted">
+          {latest.version}, released {formatDate(latest.date)}. <a href={latest.url}>Release notes</a>
         </p>
       ) : (
         <p class="release">
@@ -48,7 +47,7 @@ const otherFiles = (latest?.assets ?? []).filter(
       )
     }
 
-    <section class="picker" data-picker data-tag={latest?.tag ?? ""}>
+    <section class="picker" data-picker>
       <form class="choices" aria-label="Platform">
         <fieldset>
           <legend>System</legend>
@@ -81,7 +80,7 @@ const otherFiles = (latest?.assets ?? []).filter(
             <div class="build" data-os={platform.os} data-arch={platform.arch} hidden={index > 0}>
               <h2>{platformName(platform)}</h2>
               {asset ? (
-                <a class="button" href={asset.url} download data-asset={platform.asset}>
+                <a class="button" href={asset.url} download>
                   Download {platform.asset}
                 </a>
               ) : (
@@ -95,7 +94,7 @@ const otherFiles = (latest?.assets ?? []).filter(
                   {checksum && (
                     <>
                       {" · SHA-256 "}
-                      <code class="checksum" data-checksum>
+                      <code class="checksum">
                         {checksum}
                       </code>
                     </>
@@ -157,7 +156,7 @@ const otherFiles = (latest?.assets ?? []).filter(
                     <a href={asset.url}>{asset.name}</a>
                   </td>
                   <td />
-                  <td class="size">{asset.size < 1024 * 100 ? `${(asset.size / 1024).toFixed(1)} KB` : formatSize(asset.size)}</td>
+                  <td class="size">{formatSize(asset.size)}</td>
                 </tr>
               ))}
             </tbody>
@@ -191,9 +190,8 @@ const otherFiles = (latest?.assets ?? []).filter(
 </Base>
 
 <script>
-  import { detect, fetchLatest, findPlatform } from "../lib/client";
+  import { detect, findPlatform } from "../lib/client";
   import type { Arch, Os } from "../lib/platforms";
-  import { formatDate } from "../lib/releases";
 
   const picker = document.querySelector<HTMLElement>("[data-picker]");
   const form = picker?.querySelector("form");
@@ -248,25 +246,6 @@ const otherFiles = (latest?.assets ?? []).filter(
         }
       });
     }
-
-    // A release newer than this page's build points the buttons at its files.
-    fetchLatest().then((release) => {
-      if (!release || release.tag === picker.dataset.tag) {
-        return;
-      }
-      document.querySelector("[data-version]")!.textContent = release.version;
-      document.querySelector("[data-date]")!.textContent = formatDate(release.date);
-      document.querySelector<HTMLAnchorElement>("[data-notes]")!.href = release.url;
-      for (const link of picker.querySelectorAll<HTMLAnchorElement>("[data-asset]")) {
-        const url = release.assets.find((asset) => asset.name === link.dataset.asset)?.url;
-        if (url) {
-          link.href = url;
-        }
-      }
-      for (const checksum of picker.querySelectorAll<HTMLElement>("[data-checksum]")) {
-        checksum.parentElement!.hidden = true;
-      }
-    });
   }
 </script>
 

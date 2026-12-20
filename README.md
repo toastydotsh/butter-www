@@ -2,8 +2,14 @@
 
 The website for [butter](https://github.com/toastydotsh/butter), at
 [butter-vcs.com](https://butter-vcs.com). It's an [Astro](https://astro.build)
-site, deployed to Cloudflare Workers as static assets with the
+site on Cloudflare Workers, deployed with the
 [Cloudflare CLI](https://developers.cloudflare.com/cf/).
+
+The blog is prerendered. The home page, the download page, and the install
+scripts are rendered by the Worker from butter's GitHub releases, cached at
+the edge for five minutes, so a new release shows up without a deploy. If
+GitHub fails, as when it rate-limits, the Worker uses its last answer from
+the past day.
 
 ## Develop
 
@@ -14,22 +20,15 @@ npm ci
 npm run dev
 ```
 
-The build reads butter's releases from the GitHub API. Set `GITHUB_TOKEN` to
-avoid the anonymous rate limit:
-
-```sh
-GITHUB_TOKEN=$(gh auth token) npm run build
-```
-
 ## How it fits together
 
 | Path | What it is |
 | --- | --- |
-| `src/lib/releases.ts` | Reads releases from GitHub at build time |
+| `src/lib/releases.ts` | Reads releases and checksums from GitHub, with edge caching |
 | `src/lib/platforms.ts` | The builds each release publishes, by asset name |
-| `src/lib/client.ts` | Detects the visitor's platform, and checks GitHub for a newer release |
+| `src/lib/client.ts` | Detects the visitor's platform in the browser |
 | `src/pages/download.astro` | The download page, with a picker for system and processor |
-| `src/pages/install.sh.ts`, `install.ps1.ts` | The install scripts, copied from the latest release |
+| `src/pages/install.sh.ts`, `install.ps1.ts` | The latest release's install scripts |
 | `src/content/blog/` | Blog posts, in Markdown |
 
 ## Write a blog post
@@ -47,8 +46,7 @@ author: Your name
 
 ## Deploy
 
-Every push to `main` deploys, and so does an hourly run, so a new butter
-release reaches the site without a change here. The workflow deploys with
+Every push to `main` deploys. The workflow deploys with
 the `CLOUDFLARE_API_TOKEN` repository secret, a token that can edit Workers
 scripts and routes in the account `cloudflare.config.ts` names. Without it,
 the workflow builds and checks the site but doesn't deploy.

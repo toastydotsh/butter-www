@@ -7,12 +7,13 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "cf build",
     "preview": "astro preview",
     "check": "astro check",
-    "deploy": "astro build && cf deploy ./dist"
+    "deploy": "cf deploy"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/rss": "^4.0.20",
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/manrope": "^5.3.2",
