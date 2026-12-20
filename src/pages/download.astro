@@ -1,0 +1,447 @@
+---
+import Base from "../layouts/Base.astro";
+import { getChecksums } from "../lib/checksums";
+import {
+  ARCH_NAMES,
+  INSTALL_PS1,
+  INSTALL_SH,
+  INSTALL_WGET,
+  OS_NAMES,
+  PLATFORMS,
+  platformName,
+  type Arch,
+  type Os,
+} from "../lib/platforms";
+import { REPO_URL, formatDate, formatSize, getLatest, getReleases } from "../lib/releases";
+
+const releases = await getReleases();
+const latest = await getLatest();
+const checksums = await getChecksums(latest);
+const older = releases.filter((release) => release.tag !== latest?.tag);
+
+const oses = Object.keys(OS_NAMES) as Os[];
+const arches = Object.keys(ARCH_NAMES) as Arch[];
+const builds = PLATFORMS.map((platform) => {
+  const asset = latest?.assets.find((asset) => asset.name === platform.asset);
+  return { platform, asset, checksum: checksums.get(platform.asset) };
+});
+const otherFiles = (latest?.assets ?? []).filter(
+  (asset) => !PLATFORMS.some((platform) => platform.asset === asset.name),
+);
+---
+
+<Base title="Download" description="Download butter for macOS, Linux, or Windows.">
+  <div class="wrap page">
+    <h1>Download butter</h1>
+    {
+      latest ? (
+        <p class="release muted" data-release-line>
+          <span data-version>{latest.version}</span>, released <span data-date>{formatDate(latest.date)}</span>.{" "}
+          <a href={latest.url} data-notes>
+            Release notes
+          </a>
+        </p>
+      ) : (
+        <p class="release">
+          There's no release yet. <a href={`${REPO_URL}#build-and-run`}>Build butter from source</a>.
+        </p>
+      )
+    }
+
+    <section class="picker" data-picker data-tag={latest?.tag ?? ""}>
+      <form class="choices" aria-label="Platform">
+        <fieldset>
+          <legend>System</legend>
+          {
+            oses.map((os, index) => (
+              <label>
+                <input type="radio" name="os" value={os} checked={index === 0} />
+                {OS_NAMES[os]}
+              </label>
+            ))
+          }
+        </fieldset>
+        <fieldset>
+          <legend>Processor</legend>
+          {
+            arches.map((arch, index) => (
+              <label>
+                <input type="radio" name="arch" value={arch} checked={index === 0} />
+                {ARCH_NAMES[arch]}
+              </label>
+            ))
+          }
+        </fieldset>
+        <p class="hint" data-hint="macos">The macOS build is for Apple silicon.</p>
+      </form>
+
+      <div class="builds">
+        {
+          builds.map(({ platform, asset, checksum }, index) => (
+            <div class="build" data-os={platform.os} data-arch={platform.arch} hidden={index > 0}>
+              <h2>{platformName(platform)}</h2>
+              {asset ? (
+                <a class="button" href={asset.url} download data-asset={platform.asset}>
+                  Download {platform.asset}
+                </a>
+              ) : (
+                <a class="button" aria-disabled="true">
+                  Not in this release
+                </a>
+              )}
+              {asset && (
+                <p class="muted">
+                  {formatSize(asset.size)}
+                  {checksum && (
+                    <>
+                      {" · SHA-256 "}
+                      <code class="checksum" data-checksum>
+                        {checksum}
+                      </code>
+                    </>
+                  )}
+                </p>
+              )}
+
+              <h3>Or install from a terminal</h3>
+              <pre><code set:text={platform.os === "windows" ? INSTALL_PS1 : `${INSTALL_SH}\n${INSTALL_WGET}`} /></pre>
+
+              {platform.os === "macos" && (
+                <p class="note">
+                  macOS quarantines programs downloaded in a browser. After unpacking, run{" "}
+                  <code>xattr -d com.apple.quarantine butter btr</code>, or use the install command, which doesn't
+                  need it.
+                </p>
+              )}
+              {platform.os === "windows" && (
+                <p class="note">
+                  On Windows there's no filesystem watcher yet, so each command scans the working copy, and checking
+                  out a symlink needs Developer Mode.
+                </p>
+              )}
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    {
+      latest && (
+        <section class="files" aria-labelledby="files-title">
+          <h2 id="files-title">Every file in {latest.version}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">Platform</th>
+                <th scope="col" class="size">
+                  Size
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {builds
+                .filter(({ asset }) => asset)
+                .map(({ platform, asset }) => (
+                  <tr>
+                    <td>
+                      <a href={asset!.url}>{asset!.name}</a>
+                    </td>
+                    <td>{platformName(platform)}</td>
+                    <td class="size">{formatSize(asset!.size)}</td>
+                  </tr>
+                ))}
+              {otherFiles.map((asset) => (
+                <tr>
+                  <td>
+                    <a href={asset.url}>{asset.name}</a>
+                  </td>
+                  <td />
+                  <td class="size">{asset.size < 1024 * 100 ? `${(asset.size / 1024).toFixed(1)} KB` : formatSize(asset.size)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )
+    }
+
+    <section class="source" aria-labelledby="source-title">
+      <h2 id="source-title">Build from source</h2>
+      <p>With Rust 1.89 or later:</p>
+      <pre><code>cargo install --locked --git {REPO_URL} butter-cli</code></pre>
+    </section>
+
+    {
+      older.length > 0 && (
+        <section class="older" aria-labelledby="older-title">
+          <h2 id="older-title">Earlier releases</h2>
+          <ul>
+            {older.map((release) => (
+              <li>
+                <a href={release.url}>{release.version}</a>
+                <span class="muted">{formatDate(release.date)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</Base>
+
+<script>
+  import { detect, fetchLatest, findPlatform } from "../lib/client";
+  import type { Arch, Os } from "../lib/platforms";
+  import { formatDate } from "../lib/releases";
+
+  const picker = document.querySelector<HTMLElement>("[data-picker]");
+  const form = picker?.querySelector("form");
+
+  function selected(name: string): string | undefined {
+    return form?.querySelector<HTMLInputElement>(`input[name=${name}]:checked`)?.value;
+  }
+
+  function select(name: string, value: string): void {
+    const input = form?.querySelector<HTMLInputElement>(`input[name=${name}][value=${value}]`);
+    if (input) {
+      input.checked = true;
+    }
+  }
+
+  /** Shows the build for the chosen system and processor. */
+  function show(updateUrl: boolean): void {
+    const os = selected("os") as Os;
+    // macOS has only an Apple silicon build.
+    const x86 = form!.querySelector<HTMLInputElement>("input[name=arch][value=x86_64]")!;
+    x86.disabled = os === "macos";
+    const platform = findPlatform(os, selected("arch") as Arch)!;
+    select("arch", platform.arch);
+    for (const build of picker!.querySelectorAll<HTMLElement>(".build")) {
+      build.hidden = build.dataset.os !== platform.os || build.dataset.arch !== platform.arch;
+    }
+    for (const hint of form!.querySelectorAll<HTMLElement>("[data-hint]")) {
+      hint.hidden = hint.dataset.hint !== os;
+    }
+    if (updateUrl) {
+      const url = new URL(location.href);
+      url.searchParams.set("os", platform.os);
+      url.searchParams.set("arch", platform.arch);
+      history.replaceState(null, "", url);
+    }
+  }
+
+  if (picker && form) {
+    form.addEventListener("change", () => show(true));
+    const params = new URLSearchParams(location.search);
+    if (params.has("os")) {
+      select("os", params.get("os")!);
+      select("arch", params.get("arch") ?? "");
+      show(false);
+    } else {
+      show(false);
+      detect().then(({ os, arch }) => {
+        if (os) {
+          select("os", os);
+          select("arch", arch);
+          show(false);
+        }
+      });
+    }
+
+    // A release newer than this page's build points the buttons at its files.
+    fetchLatest().then((release) => {
+      if (!release || release.tag === picker.dataset.tag) {
+        return;
+      }
+      document.querySelector("[data-version]")!.textContent = release.version;
+      document.querySelector("[data-date]")!.textContent = formatDate(release.date);
+      document.querySelector<HTMLAnchorElement>("[data-notes]")!.href = release.url;
+      for (const link of picker.querySelectorAll<HTMLAnchorElement>("[data-asset]")) {
+        const url = release.assets.find((asset) => asset.name === link.dataset.asset)?.url;
+        if (url) {
+          link.href = url;
+        }
+      }
+      for (const checksum of picker.querySelectorAll<HTMLElement>("[data-checksum]")) {
+        checksum.parentElement!.hidden = true;
+      }
+    });
+  }
+</script>
+
+<style>
+  .page {
+    padding-top: var(--space-12);
+  }
+
+  .release {
+    margin-top: var(--space-2);
+    font-size: 1.125rem;
+  }
+
+  .picker {
+    display: grid;
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+    margin-top: var(--space-8);
+    border: 2px solid var(--ink);
+  }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    border-right: 2px solid var(--ink);
+    background: var(--butter);
+  }
+
+  fieldset {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 2px solid transparent;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  label:has(input:checked) {
+    border-color: var(--ink);
+    background: var(--paper);
+  }
+
+  label:has(input:disabled) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  input {
+    accent-color: var(--ink);
+  }
+
+  .hint {
+    font-size: 0.9375rem;
+  }
+
+  .build {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-6) var(--space-8);
+    min-width: 0;
+  }
+
+  .build[hidden] {
+    display: none;
+  }
+
+  .build h3 {
+    margin-top: var(--space-4);
+  }
+
+  .build pre {
+    align-self: stretch;
+  }
+
+  .checksum {
+    overflow-wrap: anywhere;
+    font-size: 0.8125rem;
+  }
+
+  .note {
+    max-width: var(--measure);
+    padding-left: var(--space-4);
+    border-left: 4px solid var(--butter);
+  }
+
+  .files,
+  .source,
+  .older {
+    margin-top: var(--space-12);
+  }
+
+  .source p {
+    margin-block: var(--space-2) var(--space-3);
+  }
+
+  table {
+    width: 100%;
+    margin-top: var(--space-4);
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: var(--space-3) var(--space-2);
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+
+  th {
+    border-bottom: 2px solid var(--ink);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .size {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  td a {
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+
+  .older ul {
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .older li {
+    display: flex;
+    gap: var(--space-6);
+    padding-block: var(--space-2);
+    border-bottom: 1px solid var(--line);
+  }
+
+  @media (max-width: 48rem) {
+    .picker {
+      grid-template-columns: 1fr;
+    }
+
+    .choices {
+      border-right: 0;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .build {
+      padding: var(--space-6);
+    }
+  }
+</style>

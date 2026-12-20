@@ -1,0 +1,229 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import InstallCommand from "../components/InstallCommand.astro";
+import ReleaseMonitor from "../components/ReleaseMonitor.astro";
+import { REPO_URL, formatDate, getLatest } from "../lib/releases";
+
+const latest = await getLatest();
+const posts = (await getCollection("blog"))
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
+  .slice(0, 3);
+
+// A real session, from butter 0.1.0, with the home directory shortened.
+const session = `$ butter init app
+Created a butter repository in ~/src/app
+$ butter describe -m "Start the app"
+Described mnnnvozk fb433680 Start the app
+$ butter workspace add parser --agent claude --harness "Claude Code"
+Added workspace parser in ~/.butter/workspaces/app-46720b39/parser
+$ butter peek parser
+Workspace parser: untmvqtp 135f1aba (no description)
+Agent: claude, Claude Code
+A parse.rs`;
+
+const features = [
+  {
+    command: "butter workspace add",
+    title: "A workspace for each agent",
+    text: "Each workspace is its own directory with its own working-copy commit, so agents and people work at once without disturbing each other. No command changes another workspace's files.",
+  },
+  {
+    command: "butter timeline",
+    title: "The story behind a change",
+    text: "Hooks for Claude Code, Codex, OpenCode, and Pi record your prompts, the agent's tool calls and replies, and the edits in between. Secrets in them are redacted.",
+  },
+  {
+    command: "butter review",
+    title: "Reviews only a person can sign",
+    text: "Signing takes a security key, the Mac's Secure Enclave, or your system password on Linux, so an agent can't approve its own work.",
+  },
+  {
+    command: "butter status",
+    title: "Nothing to stage",
+    text: "Every command first records the files on disk in the working-copy commit, so there's no separate step to save your changes.",
+  },
+  {
+    command: "butter undo",
+    title: "Every operation can be undone",
+    text: "The operation log keeps each change to the repository. Undo and redo only affect the workspace you run them in.",
+  },
+];
+---
+
+<Base>
+  <section class="hero wrap">
+    <div class="pitch">
+      <h1>Version control for people and agents working on the same code.</h1>
+      <p class="lede">
+        Each change keeps its reviews, signed with security keys, and a timeline of what the agent was asked, what it
+        ran, and how the files changed.
+      </p>
+      <InstallCommand id="hero-install" />
+    </div>
+    <ReleaseMonitor release={latest} />
+  </section>
+
+  <section class="session wrap" aria-labelledby="session-title">
+    <h2 id="session-title" class="visually-hidden">A butter session</h2>
+    <pre>{
+      session.split("\n").map((line) =>
+        line.startsWith("$ ") ? <span class="prompt">{line}</span> : <span>{line}</span>,
+      )
+    }</pre>
+  </section>
+
+  <section class="features wrap" aria-labelledby="features-title">
+    <h2 id="features-title">What butter does</h2>
+    <dl>
+      {
+        features.map((feature) => (
+          <div>
+            <dt>
+              <code>{feature.command}</code>
+              <span>{feature.title}</span>
+            </dt>
+            <dd>{feature.text}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="more">
+      <a href={`${REPO_URL}#usage`}>Every command</a>
+      <a href={`${REPO_URL}/blob/main/docs/design.md`}>The design</a>
+    </p>
+  </section>
+
+  {
+    posts.length > 0 && (
+      <section class="news wrap" aria-labelledby="news-title">
+        <h2 id="news-title">From the blog</h2>
+        <ul>
+          {posts.map((post) => (
+            <li>
+              <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date.toISOString())}</time>
+              <a href={`/blog/${post.id}`}>{post.data.title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+    gap: var(--space-12);
+    align-items: center;
+    padding-block: var(--space-16) var(--space-12);
+  }
+
+  .pitch {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .lede {
+    max-width: var(--measure);
+    font-size: 1.1875rem;
+    color: var(--ink-soft);
+  }
+
+  .session pre {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-6);
+    border: 2px solid var(--ink);
+  }
+
+  .prompt {
+    color: var(--butter);
+  }
+
+  .features {
+    padding-top: var(--space-16);
+  }
+
+  dl {
+    margin: var(--space-8) 0 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(14rem, 1fr) 2fr;
+    gap: var(--space-2) var(--space-8);
+    padding-block: var(--space-6);
+    border-bottom: 1px solid var(--line);
+  }
+
+  dt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  dt span {
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  dt code {
+    align-self: flex-start;
+  }
+
+  dd {
+    margin: 0;
+    max-width: var(--measure);
+  }
+
+  .more,
+  .news {
+    padding-top: var(--space-8);
+  }
+
+  .more {
+    display: flex;
+    gap: var(--space-6);
+    font-weight: 600;
+  }
+
+  .news ul {
+    margin: var(--space-4) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .news li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .news time {
+    min-width: 10rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .news a {
+    font-weight: 600;
+  }
+
+  @media (max-width: 48rem) {
+    .hero {
+      grid-template-columns: 1fr;
+      padding-top: var(--space-8);
+    }
+
+    dl > div {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

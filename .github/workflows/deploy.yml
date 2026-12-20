@@ -1,0 +1,47 @@
+name: Deploy
+
+# Builds the site from butter's GitHub releases and deploys it to
+# Cloudflare. It also runs hourly, so a new release reaches the site even
+# when nothing here changed; the pages ask GitHub in the browser meanwhile.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [butter-release]
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CF_SEND_TELEMETRY: "false"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npx astro build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Check the deploy
+        run: npx cf deploy ./dist --dry-run
+      - name: Deploy
+        if: github.event_name != 'pull_request'
+        run: npx cf deploy ./dist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

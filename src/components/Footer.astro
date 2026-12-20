@@ -1,0 +1,46 @@
+---
+import { REPO_URL } from "../lib/releases";
+---
+
+<footer>
+  <div class="wrap row">
+    <p>
+      butter is open source under the{" "}
+      <a href={`${REPO_URL}/blob/main/LICENSE-MIT`}>MIT</a> or{" "}
+      <a href={`${REPO_URL}/blob/main/LICENSE-APACHE`}>Apache 2.0</a> license.
+    </p>
+    <ul>
+      <li><a href={REPO_URL}>GitHub</a></li>
+      <li><a href={`${REPO_URL}/issues`}>Issues</a></li>
+      <li><a href="/blog/rss.xml">RSS</a></li>
+      <li><a href="https://toasty.sh">toasty.sh</a></li>
+    </ul>
+  </div>
+</footer>
+
+<style>
+  footer {
+    margin-top: var(--space-16);
+    border-top: 2px solid var(--ink);
+    background: var(--butter);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-8);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 600;
+  }
+</style>

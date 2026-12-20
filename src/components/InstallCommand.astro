@@ -1,0 +1,133 @@
+---
+import { INSTALL_PS1, INSTALL_SH } from "../lib/platforms";
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const commands = [
+  { value: "unix", label: "macOS and Linux", command: INSTALL_SH },
+  { value: "windows", label: "Windows", command: INSTALL_PS1 },
+];
+---
+
+<div class="install" data-install>
+  <fieldset>
+    <legend class="visually-hidden">Install on</legend>
+    {
+      commands.map((option, index) => (
+        <label>
+          <input type="radio" name={id} value={option.value} checked={index === 0} />
+          {option.label}
+        </label>
+      ))
+    }
+  </fieldset>
+  {
+    commands.map((option) => (
+      <div class="command" data-for={option.value}>
+        <pre><code id={`${id}-${option.value}`}>{option.command}</code></pre>
+        <button type="button" data-copy={`${id}-${option.value}`} hidden>
+          Copy
+        </button>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  import { detect, enableCopyButtons } from "../lib/client";
+
+  enableCopyButtons();
+  detect().then(({ os }) => {
+    if (os !== "windows") {
+      return;
+    }
+    for (const input of document.querySelectorAll<HTMLInputElement>("[data-install] input[value=windows]")) {
+      input.checked = true;
+    }
+  });
+</script>
+
+<style>
+  .install {
+    border: 2px solid var(--ink);
+  }
+
+  fieldset {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  label {
+    flex: 1;
+    padding: var(--space-2) var(--space-4);
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  label + label {
+    border-left: 2px solid var(--ink);
+  }
+
+  label:has(input:checked) {
+    background: var(--butter);
+  }
+
+  label:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: -5px;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .command {
+    display: flex;
+    align-items: stretch;
+    background: var(--code-bg);
+  }
+
+  .install:has(input[value="unix"]:checked) [data-for="windows"],
+  .install:has(input[value="windows"]:checked) [data-for="unix"] {
+    display: none;
+  }
+
+  pre {
+    flex: 1;
+    padding: var(--space-4);
+  }
+
+  pre::before {
+    content: "$ ";
+    color: var(--butter);
+  }
+
+  [data-for="windows"] pre::before {
+    content: "> ";
+  }
+
+  .command button {
+    border: 0;
+    border-left: 1px solid var(--ink-soft);
+    background: transparent;
+    color: var(--code-fg);
+    padding-inline: var(--space-4);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .command button:hover {
+    background: var(--butter);
+    color: var(--ink);
+  }
+</style>

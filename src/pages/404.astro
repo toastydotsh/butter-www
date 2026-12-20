@@ -1,0 +1,18 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Not found">
+  <div class="wrap page">
+    <h1>There's nothing here.</h1>
+    <p><a href="/">Go to the home page</a> or <a href="/download">download butter</a>.</p>
+  </div>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-4);
+    padding-top: var(--space-16);
+  }
+</style>
