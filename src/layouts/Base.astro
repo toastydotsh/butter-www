@@ -54,7 +54,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     z-index: 10;
   }
 
+  /* The footer sits at the bottom of the window when a page is short. */
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
   main {
-    min-height: 60vh;
+    flex: 1;
   }
 </style>
