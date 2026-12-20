@@ -233,8 +233,6 @@ export class Shell {
           `${BOLD}butter${RESET}      status, diff, describe -m, new, log, workspace, peek, timeline, undo, redo, op log`,
           `${BOLD}claude${RESET}      claude "PROMPT" makes a pretend agent edit files here, and butter records it`,
           `${BOLD}files${RESET}       ls, cd, pwd, cat, echo TEXT > FILE, touch, mkdir, rm, clear`,
-          "",
-          `The agent's workspace is at ${YELLOW}butter workspace path parser${RESET}; cd there to see its files.`,
         ]) {
           io.out(text);
         }
