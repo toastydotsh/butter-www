@@ -27,28 +27,29 @@ Agent: claude, Claude Code
 A parse.rs`;
 
 // Feature text is HTML, for links.
-const features: { command?: string; title: string; text: string }[] = [
+const features: { commands: string[]; title: string; text: string }[] = [
   {
-    command: "butter workspace add",
+    commands: ["butter workspace add"],
     title: "Workspaces that stay out of your way",
     text: "butter keeps workspaces in its own directory, ~/.butter/workspaces, not next to your project. Stop muddying your dev folder with copies of the repo.",
   },
   {
-    command: "butter timeline",
+    commands: ["butter timeline"],
     title: "Keep the context, not just the code",
     text: "We're working with AI more and more, so why pretend we're not? butter saves your prompts, the agent's tool calls and replies, and the edits in between, with secrets redacted. Bring it back later with butter timeline.",
   },
   {
-    command: "butter review",
+    commands: ["butter review"],
     title: "Reviews only a person can sign",
     text: "Agents write good code, but people should still review it when they can. Now you can actually say “Sam reviewed this”, signed with your security key, so an agent can't say it for you.",
   },
   {
+    commands: ["butter new", "butter describe", "butter squash", "butter absorb"],
     title: "built on what jj got right",
     text: '<a href="https://jj-vcs.github.io/jj/">jj</a> is really cool, and we\'ve learned a lot from it. butter follows jj\'s heuristics: your working copy is a commit, there\'s nothing to stage, and a change keeps its ID however often you rewrite it.',
   },
   {
-    command: "butter undo",
+    commands: ["butter undo"],
     title: "Every operation can be undone",
     text: "The operation log keeps each change to the repository. Undo and redo only affect the workspace you run them in.",
   },
@@ -83,8 +84,12 @@ const features: { command?: string; title: string; text: string }[] = [
         features.map((feature) => (
           <div>
             <dt>
-              {feature.command && <code>{feature.command}</code>}
-              <span>{feature.title}</span>
+              <span class="commands">
+                {feature.commands.map((command) => (
+                  <code>{command}</code>
+                ))}
+              </span>
+              <span class="title">{feature.title}</span>
             </dt>
             <dd set:html={feature.text} />
           </div>
@@ -207,14 +212,16 @@ const features: { command?: string; title: string; text: string }[] = [
     gap: var(--space-1);
   }
 
-  dt span {
+  .title {
     font-family: var(--font-display);
     font-size: 1.125rem;
     font-weight: 700;
   }
 
-  dt code {
-    align-self: flex-start;
+  .commands {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
   }
 
   dd {
