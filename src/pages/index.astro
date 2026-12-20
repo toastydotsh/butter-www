@@ -26,7 +26,8 @@ Workspace parser: untmvqtp 135f1aba (no description)
 Agent: claude, Claude Code
 A parse.rs`;
 
-const features = [
+// Feature text is HTML, for links.
+const features: { command?: string; title: string; text: string }[] = [
   {
     command: "butter workspace add",
     title: "Workspaces that stay out of your way",
@@ -43,9 +44,8 @@ const features = [
     text: "Agents write good code, but people should still review it when they can. Now you can actually say “Sam reviewed this”, signed with your security key, so an agent can't say it for you.",
   },
   {
-    command: "butter status",
-    title: "Nothing to stage",
-    text: "Every command first records the files on disk in the working-copy commit, so there's no separate step to save your changes.",
+    title: "built on what jj got right",
+    text: '<a href="https://jj-vcs.github.io/jj/">jj</a> is really cool, and we\'ve learned a lot from it. butter follows jj\'s heuristics: your working copy is a commit, there\'s nothing to stage, and a change keeps its ID however often you rewrite it.',
   },
   {
     command: "butter undo",
@@ -83,10 +83,10 @@ const features = [
         features.map((feature) => (
           <div>
             <dt>
-              <code>{feature.command}</code>
+              {feature.command && <code>{feature.command}</code>}
               <span>{feature.title}</span>
             </dt>
-            <dd>{feature.text}</dd>
+            <dd set:html={feature.text} />
           </div>
         ))
       }
