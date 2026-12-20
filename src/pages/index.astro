@@ -71,7 +71,7 @@ const features = [
   </section>
 
   <section class="session wrap" aria-labelledby="session-title">
-    <h2 id="session-title" class="visually-hidden">A butter session</h2>
+    <h2 id="session-title" class="step-label">Step 2. Get baking</h2>
     <pre>{
       session.split("\n").map((line) =>
         line.startsWith("$ ") ? <span class="prompt">{line}</span> : <span>{line}</span>,
@@ -178,6 +178,12 @@ const features = [
     to {
       background-position: 0% 0;
     }
+  }
+
+  .session {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
   }
 
   .session pre {
