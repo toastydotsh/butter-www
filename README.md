@@ -48,9 +48,10 @@ author: Your name
 ## Deploy
 
 Every push to `main` deploys, and so does an hourly run, so a new butter
-release reaches the site without a change here. The workflow needs two
-repository secrets: `CLOUDFLARE_API_TOKEN`, with permission to edit Workers
-scripts and routes for butter-vcs.com, and `CLOUDFLARE_ACCOUNT_ID`.
+release reaches the site without a change here. The workflow deploys with
+the `CLOUDFLARE_API_TOKEN` repository secret, a token that can edit Workers
+scripts and routes in the account `cloudflare.config.ts` names. Without it,
+the workflow builds and checks the site but doesn't deploy.
 
 To deploy by hand:
 
