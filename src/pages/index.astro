@@ -62,7 +62,10 @@ const features = [
         We heard you’ve been shipping a lot of code recently — do you remember any of it? With butter you can relive the
         moments all whilst being blazing fast.
       </p>
-      <InstallCommand id="hero-install" />
+      <div class="step">
+        <p class="step-label">Step 1. Add butter to the mix</p>
+        <InstallCommand id="hero-install" />
+      </div>
     </div>
     <ReleaseMonitor release={latest} />
   </section>
@@ -134,6 +137,47 @@ const features = [
     max-width: var(--measure);
     font-size: 1.1875rem;
     color: var(--ink-soft);
+  }
+
+  .step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .step-label {
+    align-self: flex-start;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+
+  /* A band of light sweeps through the text, left to right. */
+  @media (prefers-reduced-motion: no-preference) {
+    .step-label {
+      background: linear-gradient(
+          90deg,
+          var(--ink) 0%,
+          var(--ink) 28%,
+          #cccccc 50%,
+          var(--ink) 72%,
+          var(--ink) 100%
+        )
+        0 0 / 250% 100%;
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      animation: shimmer 2.4s linear infinite;
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0% 0;
+    }
   }
 
   .session pre {
