@@ -38,7 +38,7 @@ const otherFiles = (latest?.assets ?? []).filter(
     {
       latest ? (
         <p class="release muted">
-          {latest.version}, released {formatDate(latest.date)}. <a href={latest.url}>Release notes</a>
+          {latest.version}, released {formatDate(latest.date)}. <a href={latest.url}>release notes</a>
         </p>
       ) : (
         <p class="release">
@@ -55,7 +55,7 @@ const otherFiles = (latest?.assets ?? []).filter(
             oses.map((os, index) => (
               <label>
                 <input type="radio" name="os" value={os} checked={index === 0} />
-                {OS_NAMES[os]}
+                <span>{OS_NAMES[os]}</span>
               </label>
             ))
           }
@@ -81,11 +81,11 @@ const otherFiles = (latest?.assets ?? []).filter(
               <h2>{platformName(platform)}</h2>
               {asset ? (
                 <a class="button" href={asset.url} download>
-                  Download {platform.asset}
+                  download {platform.asset}
                 </a>
               ) : (
                 <a class="button" aria-disabled="true">
-                  Not in this release
+                  not in this release
                 </a>
               )}
               {asset && (

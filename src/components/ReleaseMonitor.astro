@@ -26,11 +26,11 @@ const { release } = Astro.props;
     data-download
     data-assets={JSON.stringify(Object.fromEntries((release?.assets ?? []).map((asset) => [asset.name, asset.url])))}
   >
-    Download
+    download
   </a>
   <p class="links">
-    <a href="/download">All platforms</a>
-    <a href={release?.url ?? `${REPO_URL}/releases`}>Release notes</a>
+    <a href="/download">all platforms</a>
+    <a href={release?.url ?? `${REPO_URL}/releases`}>release notes</a>
   </p>
 </aside>
 
@@ -45,7 +45,7 @@ const { release } = Astro.props;
       const url = platform && assets[platform.asset];
       if (platform && url) {
         button.href = url;
-        button.textContent = `Download for ${OS_NAMES[platform.os]}`;
+        button.textContent = `download for ${OS_NAMES[platform.os]}`;
       }
     });
   }
