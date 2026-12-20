@@ -38,8 +38,7 @@ export class Shell {
   }
 
   start(): void {
-    this.print(`${BOLD}a pretend machine with butter installed.${RESET} Nothing here leaves your browser.`);
-    this.print(`try ${YELLOW}butter log${RESET}, ${YELLOW}butter peek parser${RESET}, or ${YELLOW}claude "add a cli"${RESET}. Type ${YELLOW}help${RESET} for more.`);
+    this.print(`type ${YELLOW}help${RESET} for, well, help`);
     this.print("");
     this.prompt();
   }
