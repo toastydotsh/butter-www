@@ -6,4 +6,8 @@ export default defineConfig({
   build: {
     format: "file",
   },
+  // Code blocks use the site's own colors.
+  markdown: {
+    syntaxHighlight: false,
+  },
 });
