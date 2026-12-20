@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 import InstallCommand from "../components/InstallCommand.astro";
 import Playground from "../components/Playground.astro";
 import ReleaseMonitor from "../components/ReleaseMonitor.astro";
-import { REPO_URL, formatDate, getLatest } from "../lib/releases";
+import { formatDate, getLatest } from "../lib/releases";
 
 export const prerender = false;
 
@@ -97,8 +97,8 @@ const features: { commands: string[]; title: string; text: string }[] = [
       }
     </dl>
     <p class="more">
-      <a href={`${REPO_URL}#usage`}>every command</a>
-      <a href={`${REPO_URL}/blob/main/docs/design.md`}>the design</a>
+      <a href="/commands">commands</a>
+      <a href="/manifesto">manifesto</a>
     </p>
   </section>
 

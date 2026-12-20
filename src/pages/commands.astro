@@ -1,0 +1,11 @@
+---
+import DocPage from "../components/DocPage.astro";
+import { getUsage } from "../lib/docs";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "public, max-age=60");
+const doc = await getUsage();
+---
+
+<DocPage title="commands" description="Every butter command, and how to use butter." doc={doc} />

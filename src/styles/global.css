@@ -184,6 +184,53 @@ pre {
 /* The site writes in lowercase: each block of text starts with a small
    letter. Flex containers have no first letter, so their text is written
    in lowercase instead. */
-:is(h1, h2, h3, p, li, dd, dt > .title, td:not(:first-child), time, blockquote, button, label, label > span):not(.eyebrow)::first-letter {
+:is(h1, h2, h3, p, li, dd, dt > .title, td:not(:first-child), .prose th, time, blockquote, button, label, label > span):not(.eyebrow)::first-letter {
   text-transform: lowercase;
+}
+
+/* Long-form text: blog posts and the docs. */
+.prose {
+  max-width: var(--measure);
+  padding-top: var(--space-8);
+  font-size: 1.0625rem;
+}
+
+.prose :is(p, ul, ol, pre, table, blockquote) {
+  margin-block: 0 var(--space-6);
+}
+
+.prose h2 {
+  margin-block: var(--space-12) var(--space-4);
+}
+
+.prose h3 {
+  margin-block: var(--space-8) var(--space-3);
+}
+
+.prose li + li {
+  margin-top: var(--space-2);
+}
+
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.prose :is(th, td) {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.prose th {
+  border-bottom: 2px solid var(--ink);
+}
+
+.prose :is(h2, h3) {
+  scroll-margin-top: var(--space-4);
+}
+
+.prose blockquote {
+  padding-left: var(--space-4);
+  border-left: 4px solid var(--butter);
 }
